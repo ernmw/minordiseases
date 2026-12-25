@@ -1,0 +1,245 @@
+--[[
+MinorDiseases for OpenMW.
+Copyright (C) 2026 Erin Pentecost
+
+This program is free software: you can redistribute it and/or modify
+it under the terms of the GNU Affero General Public License as
+published by the Free Software Foundation, either version 3 of the
+License, or (at your option) any later version.
+
+This program is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+GNU Affero General Public License for more details.
+
+You should have received a copy of the GNU Affero General Public License
+along with this program.  If not, see <https://www.gnu.org/licenses/>.
+]]
+local settings   = require("scripts.MinorDiseases.settings.settings")
+local MOD_NAME   = require("scripts.MinorDiseases.ns")
+local animation = require('openmw.animation')
+local interfaces          = require("openmw.interfaces")
+local aux_util           = require("openmw_aux.util")
+local core       = require("openmw.core")
+local localization = core.l10n(MOD_NAME)
+local const      = require("scripts.MinorDiseases.const")
+local gear = require("scripts.MinorDiseases.gear.load")
+local pself      = require("openmw.self")
+local util          = require("openmw.util")
+local types      = require("openmw.types")
+
+---@class persist
+---@field sun number
+---@field ash number
+---@field wet number
+---@field dry number
+local persist    = {
+    sun = 0,
+    ash = 0,
+    wet = 0,
+    dry = 0,
+}
+
+local function onInit(initData)
+    if initData ~= nil then
+        persist = initData
+    end
+end
+local function onLoad(data)
+    if data ~= nil then
+        persist = data
+    end
+end
+local function onSave()
+    return persist
+end
+
+
+local function getRecord(entity)
+    return entity.type.records[entity.recordId]
+end
+
+local function getCatchChance(base)
+    local commonDiseaseResist = types.Actor.activeEffects(pself):getEffect(core.magic.EFFECT_TYPE.ResistCommonDisease)
+    if commonDiseaseResist and commonDiseaseResist.magnitude then
+        return math.min(100, math.max(0, math.ceil(base * (100 - commonDiseaseResist.magnitude))))
+    end
+    return math.min(100, math.max(0, math.ceil(base * settings.gameplay.catchchance)))
+end
+
+local function rollCatchChance(base)
+    return math.random(1,100)  < getCatchChance(base)
+end
+
+local function applyDisease(id)
+    if settings.admin.disable then
+        return
+    end
+    settings.debugPrint("apply disease: "..tostring(id))
+    for _, cspell in pairs(types.Actor.spells(pself)) do
+        if cspell.id == id then
+            --- already applied
+            return
+        end
+    end
+    local name = core.magic.spells.records[id].name
+    pself:sendEvent("ShowMessage", {message = localization("contracted", {disease=name})})
+    types.Actor.spells(pself):add(id)
+end
+
+local function onConsume(item)
+    if types.Ingredient.objectIsInstance(item) then
+        local sus = false
+        local rec = getRecord(item)
+        for _, effect in pairs(rec.effects) do
+            if effect.effect.harmful then
+                sus = true
+            end
+        end
+        if sus and rollCatchChance(5) then
+            applyDisease(const.CHURN_SPELL)
+        end
+    end
+end
+
+local function getHeadgearRecord()
+    local helmet = types.Actor.getEquipment(pself, types.Actor.EQUIPMENT_SLOT.Helmet)
+    if not helmet then
+        return nil
+    end
+    return getRecord(helmet)
+end
+
+---Don't use this directly. this is cached so it's not called before character creation completes.
+---@type table?
+local cachedRace = nil
+local function race()
+    if cachedRace ~= nil then
+        return cachedRace.isBeast
+    end
+    local raceID = getRecord(pself).race
+    local record = types.NPC.Races.record(raceID)
+    cachedRace = record
+    return cachedRace
+end
+
+local fatigueStat = types.Actor.stats.dynamic.fatigue(pself)
+
+interfaces.AnimationController.addPlayBlendedAnimationHandler(function(groupname, options)
+    if settings.admin.disable then
+        return
+    end
+    if groupname == "runforward" and (fatigueStat.current / fatigueStat.base) < 0.25 then
+        local mod = 1
+        local boots = types.Actor.getEquipment(pself, types.Actor.EQUIPMENT_SLOT.Boots)
+        if boots then
+            local bootCurrentHealth = types.Item.itemData(boots).condition
+            local bootMaxHealth = getRecord(boots).health
+            mod = 1 - (bootCurrentHealth / bootMaxHealth)
+        end
+        settings.debugPrint("blisterfoot possible")
+        if rollCatchChance(3 + (5 * mod)) then
+            applyDisease(const.BLISTERFOOT_SPELL)
+        end
+    end
+end)
+
+
+local delay = 0
+local function onUpdate(dt)
+    if settings.admin.disable then
+        return
+    end
+    delay = delay + dt
+    if delay < 1.433 then
+        return
+    end
+    local sinceLastFrame = delay
+    delay = 0
+
+    ---@param name string
+    ---@param amount number
+    local increase = function(name, amount)
+        local previous = persist[name]
+        settings.debugPrint("increase "..name.." ("..tostring(previous)..") by "..tostring(amount * sinceLastFrame))
+        if amount and amount > 0.1 then
+            persist[name] = previous + (amount - 0.1) * sinceLastFrame
+        else
+            persist[name] = persist[name] * (0.9 ^ sinceLastFrame)
+        end
+    end
+
+    local newDryMod = 1
+    local newWetMod = 0
+    if pself.cell.waterLevel - 1 > pself.position.z then
+        newWetMod = 1
+        newDryMod = 0
+    end
+
+    if not pself.cell.isExterior then
+        persist.sun = 0
+        persist.ash = 0
+    else
+        --- sunburn weather check. non-beast only.
+        --- getCurrentSunPercentage actually returns a value between 0 and 1, not 0 and 100 like the name implies.
+        increase("sun", persist.sun, core.weather.getCurrentSunPercentage(pself.cell))
+        if persist.sun > 500*settings.gameplay.duration and (not race().isBeast) and rollCatchChance(5) then
+            applyDisease(const.SUNBURN_SPELL)
+        end
+
+        --- ash eye weather check
+        local weather = core.weather.getCurrent(pself.cell)
+        if weather and weather.recordId then
+            if weather.recordId == "ashstorm" or weather.recordId == "blight" then
+                increase("ash", 1)
+            else
+                increase("ash", 0)
+            end
+        end
+        if persist.ash > 300*settings.gameplay.duration then
+            local helmet = getHeadgearRecord()
+            local info = gear.GetGearInfo(helmet)
+            if (not info) or (not info.eyeProtection) then
+                --- beasts have a lower chance to catch this because they can't wear a protective helmet.
+                if rollCatchChance(race().isBeast and 10 or 15) then
+                    applyDisease(const.ASHEYE_SPELL)
+                end
+            end
+        end
+
+        --- wet check
+        if weather and weather.recordId then
+            if weather.recordId == "thunderstorm" then
+                newWetMod = 1
+                newDryMod = 0
+            elseif weather.recordId == "rain" then
+                newWetMod = math.max(newWetMod, 0.5)
+                newDryMod = math.min(newDryMod, 0.5)
+            end
+        end
+    end
+
+    --- beast races are immune to sunburn, so make them care about water.
+    increase("wet", newWetMod)
+    increase("dry", newDryMod)
+    if persist.wet > 500*settings.gameplay.duration and race().id == "khajiit" then
+        if rollCatchChance(5) then
+            applyDisease(const.KNOTFUR_SPELL)
+        end
+    end
+    if persist.dry > 600*settings.gameplay.duration and race().id == "argonian" then
+        if rollCatchChance(5) then
+            applyDisease(const.THINSCALE_SPELL)
+        end
+    end
+end
+
+return {
+    engineHandlers = {
+        onConsume = onConsume,
+        onInit = onInit,
+        onLoad = onLoad,
+        onSave = onSave,
+        onUpdate = onUpdate,
+    },
+}

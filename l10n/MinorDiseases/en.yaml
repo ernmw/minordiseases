@@ -1,0 +1,16 @@
+name: "Minor Diseases"
+description: "Get sunburned, etc."
+
+modSettingsAdminTitle: "Admin"
+disable_name: "Disable Mod"
+disable_description: "Turn the mod off."
+debugMode_name: "Debug Mode"
+debugMode_description: "Turn on verbose logging. Please turn this on and grab the log if you are going to report an issue."
+
+modSettingsGameplayTitle: "Gameplay"
+catchchance_name: "Catch Chance"
+catchchance_description: "Adjust the base chance to catch minor diseases."
+duration_name: "Catch Duration"
+duration_description: "Modifier for how long a bad condition must be met before duration-based diseases can be caught."
+
+contracted: "You have contracted {disease}."

@@ -1,0 +1,47 @@
+# yaml-language-server: $schema=./gear.json
+
+gear:
+  - meshID: "a\\A_Netch_boiled_helm.NIF"
+    eyeProtection: true
+  - meshID: "a\\A_M_Chitin_Helmet.nif"
+    eyeProtection: true
+  - meshID: "a\\A_Glass_Helmet.nif"
+    eyeProtection: true
+  - meshID: "a\\A_MoragTong_Helm.NIF"
+    eyeProtection: true
+  - meshID: "a\\A_WatchmansHelm.NIF"
+    eyeProtection: true
+  - meshID: "a\\A_Cephalopod_helm.NIF"
+    eyeProtection: true
+  - meshID: "a\\A_DustAdept_Helm.NIF"
+    eyeProtection: true
+  - meshID: "a\\A_molecrab_helm.NIF"
+    eyeProtection: true
+  - meshID: "a\\A_Bonemold_Helmet.nif"
+    eyeProtection: true
+  - meshID: "a\\A_Indoril_M_Helmet.nif"
+    eyeProtection: true
+  - meshID: "a\\A_Bonemold_Armun_An_helm.nif"
+    eyeProtection: true
+  - meshID: "a\\A_Bonemold_Chuzei_helmet.nif"
+    eyeProtection: true
+  - meshID: "a\\A_Bonemold_Gah_Julan_h.nif"
+    eyeProtection: true
+  - meshID: "a\\A_Orcish_Helmet.nif"
+    eyeProtection: true
+  - meshID: "a\\A_RedoranMaster_H.NIF"
+    eyeProtection: true
+  - meshID: "a\\A_Dwemer_Helmet.NIF"
+    eyeProtection: true
+  - meshID: "a\\A_Ebony_Helmet.nif"
+    eyeProtection: true
+  - meshID: "a\\A_Iron_Helm_01.nif"
+    eyeProtection: true
+  - meshID: "a\\A_Steel_Helmet.nif"
+    eyeProtection: true
+  - meshID: "a\\A_Daedric_god_h.NIF"
+    eyeProtection: true
+  - meshID: "a\\A_Daedric_fountain_h.NIF"
+    eyeProtection: true
+  - meshID: "a\\A_Daedric_terrifying_h.nif"
+    eyeProtection: true

@@ -1,0 +1,27 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "properties": {
+    "gear": {
+      "type": "array",
+      "description": "Gear info.",
+      "items": {
+        "type": "object",
+        "properties": {
+          "meshID": {
+            "type": "string",
+            "description": "Mesh/NIF identifier or path."
+          },
+          "eyeProtection": {
+            "type": "boolean",
+            "description": "Whether this gear provides eye protection."
+          }
+        },
+        "required": ["meshID"],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": ["gear"],
+  "additionalProperties": false
+}
