@@ -240,6 +240,7 @@ local function onUpdate(dt)
     if not pself.cell.isExterior then
         persist.sun = 0
         persist.ash = 0
+        newDryMod = math.min(0.5, 1)
     else
         --- sunburn weather check. non-beast only.
         --- getCurrentSunPercentage actually returns a value between 0 and 1, not 0 and 100 like the name implies.
@@ -284,7 +285,7 @@ local function onUpdate(dt)
                 newDryMod = 0
             elseif weather.recordId == "rain" then
                 newWetMod = math.max(newWetMod, 0.5)
-                newDryMod = math.min(newDryMod, 0.5)
+                newDryMod = 0
             end
         end
     end
