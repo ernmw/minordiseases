@@ -15,13 +15,10 @@ GNU Affero General Public License for more details.
 You should have received a copy of the GNU Affero General Public License
 along with this program.  If not, see <https://www.gnu.org/licenses/>.
 ]]
-local MOD_NAME = require("scripts.AshVigil.ns")
+local MOD_NAME = require("scripts.MinorDiseases.ns")
 local vfs      = require('openmw.vfs')
 local markup     = require('openmw.markup')
-local core       = require('openmw.core')
-local types   = require('openmw.types')
-local settings = require("scripts.AshVigil.settings.settings")
-local collection = require("scripts.AshVigil.collection")
+local settings = require("scripts.MinorDiseases.settings.settings")
 
 ---@class Gear
 ---@field meshID string basename of mesh, lowercased.
