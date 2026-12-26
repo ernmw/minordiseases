@@ -45,9 +45,10 @@ local function getAllSpellSchools()
     for _, skill in pairs(core.stats.Skill.records) do
         -- only look at magic school skills
         if skill.school then
-            MAGIC_SCHOOL_FAILURE_SOUNDS[skill.school] = core.stats.Skill.records[skill.school].school.failureSound
+            MAGIC_SCHOOL_FAILURE_SOUNDS[skill.id] = skill.school.failureSound
         end
     end
+    settings.debugPrint("magic school stuff: "..aux_util.deepToString(MAGIC_SCHOOL_FAILURE_SOUNDS, 3))
 end
 
 local function onInit(initData)
@@ -125,7 +126,7 @@ end
 local cachedRace = nil
 local function race()
     if cachedRace ~= nil then
-        return cachedRace.isBeast
+        return cachedRace
     end
     local raceID = getRecord(pself).race
     local record = types.NPC.races.record(raceID)
@@ -135,6 +136,30 @@ end
 
 local fatigueStat = types.Actor.stats.dynamic.fatigue(pself)
 local healthStat = types.Actor.stats.dynamic.health(pself)
+
+local SUNBURN_PROTECTION = {
+    [types.Actor.EQUIPMENT_SLOT.Boots] = 0.1,
+    [types.Actor.EQUIPMENT_SLOT.Cuirass] = 0.5,
+    [types.EQUIPMENT_SLOT.Greaves] = 0.2,
+    [types.EQUIPMENT_SLOT.Helmet] = 0.1,
+    [types.EQUIPMENT_SLOT.LeftGauntlet] = 0.1,
+    [types.EQUIPMENT_SLOT.RightGauntlet] = 0.1,
+    [types.EQUIPMENT_SLOT.LeftPauldron] = 0.1,
+    [types.EQUIPMENT_SLOT.RightPauldron] = 0.1,
+    [types.EQUIPMENT_SLOT.Robe] = 0.7,
+    [types.EQUIPMENT_SLOT.Shirt] = 0.5,
+    [types.EQUIPMENT_SLOT.Skirt] = 0.2,
+    [types.EQUIPMENT_SLOT.Pants] = 0.2,
+}
+local function sunburnChance()
+    local protection = 0
+    for slot, obj in pairs(types.Actor.getEquipment(pself)) do
+        if obj and obj:isValid() then
+            protection = protection + (SUNBURN_PROTECTION[slot] or 0)
+        end
+    end
+    return 5-(5*util.clamp(protection, 0, 0.9))
+end
 
 local function blisterfootChance()
     local mod = 0.1
@@ -159,28 +184,25 @@ local function isRunning()
     return false
 end
 
+local LOOP_DELAY = 1.433
+local WOUND_WINDOW = math.max(LOOP_DELAY, 4)
+
 local healthSamples = {}
 local function healthSample(sample)
     local now = core.getSimulationTime()
-    --- delete everything older than a second
-    while healthSamples[1] and now - healthSamples[1].time > 1 do
+    --- delete everything older than wound window
+    while healthSamples[1] and now - healthSamples[1].time > WOUND_WINDOW do
         table.remove(healthSamples, 1)
     end
     table.insert(healthSamples, {sample=sample, time=now})
-    --- return highest and lowest samples
-    local data = {
-        highest = sample,
-        lowest = sample
-    }
+    --- return highest
+    local highest = sample
     for _, v in ipairs(healthSamples) do
-        if v.sample > data.highest then
-            data.highest = v.sample
-        end
-        if v.sample < data.lowest then
-            data.lowest = v.sample
+        if v.sample > highest then
+            highest = v.sample
         end
     end
-    return data
+    return highest
 end
 
 local delay = 0
@@ -189,7 +211,7 @@ local function onUpdate(dt)
         return
     end
     delay = delay + dt
-    if delay < 1.433 then
+    if delay < LOOP_DELAY then
         return
     end
     local sinceLastFrame = delay
@@ -220,10 +242,13 @@ local function onUpdate(dt)
     else
         --- sunburn weather check. non-beast only.
         --- getCurrentSunPercentage actually returns a value between 0 and 1, not 0 and 100 like the name implies.
-        increase("sun", core.weather.getCurrentSunPercentage(pself.cell))
-        if persist.sun > 500*settings.gameplay.duration and (not race().isBeast) and rollCatchChance(5 * sinceLastFrame) then
-            applyDisease(const.SUNBURN_SPELL)
-            persist.sun = 0
+        if not race().isBeast then
+            increase("sun", core.weather.getCurrentSunPercentage(pself.cell))
+            if persist.sun > 500*settings.gameplay.duration and (rollCatchChance(sunburnChance() * sinceLastFrame)) then
+                applyDisease(const.SUNBURN_SPELL)
+                persist.sun = 0
+            end
+
         end
 
         --- ash eye weather check
@@ -281,12 +306,12 @@ local function onUpdate(dt)
         end
     end
 
-    --- check if we lost more than 25% of health in a second
+    --- check if we lost more than 33.333% of health in the wound window
     local newHealthRatio = healthStat.current / healthStat.base
-    local extents = healthSample(newHealthRatio)
-    if newHealthRatio + 0.25 < extents.highest then
-        --- we lost over 25% of health sometime in the last second
-        if rollCatchChance(5 * sinceLastFrame) then
+    local highest = healthSample(newHealthRatio)
+    if newHealthRatio + (1/3) < highest then
+        --- we lost over 33.333% of health sometime in the last wound window
+        if rollCatchChance(5) then
             applyDisease(const.WOUNDED_SPELL)
         end
         --- empty out samples since we eval'd already

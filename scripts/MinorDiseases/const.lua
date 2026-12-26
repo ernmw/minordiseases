@@ -31,6 +31,6 @@ return {
     CHURN_SPELL = "md_churn",
     --- get this when you fizzle a spellcast
     DREAMFALL_SPELL = "md_dreamfall",
-    --- get this when you take a big hit
+    --- get this when you take too much damage across 4 seconds
     WOUNDED_SPELL = "md_wounded"
 }
