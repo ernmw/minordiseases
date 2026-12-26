@@ -2,3 +2,5 @@ MENU: scripts/MinorDiseases/settings/menu_settings.lua
 GLOBAL: scripts/MinorDiseases/settings/global_settings.lua
 
 PLAYER: scripts/MinorDiseases/player.lua
+NPC: scripts/MinorDiseases/npc.lua
+GLOBAL: scripts/MinorDiseases/global.lua

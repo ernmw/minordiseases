@@ -78,6 +78,7 @@ local function getCatchChance(base)
     return math.min(100, math.max(0, base * settings.gameplay.catchchance * (1 - magnitude / 100)))
 end
 
+--- base is a percent chance from 0 to 100.
 local function rollCatchChance(base)
     return (100 * math.random()) < getCatchChance(base)
 end
@@ -140,16 +141,16 @@ local healthStat = types.Actor.stats.dynamic.health(pself)
 local SUNBURN_PROTECTION = {
     [types.Actor.EQUIPMENT_SLOT.Boots] = 0.1,
     [types.Actor.EQUIPMENT_SLOT.Cuirass] = 0.5,
-    [types.EQUIPMENT_SLOT.Greaves] = 0.2,
-    [types.EQUIPMENT_SLOT.Helmet] = 0.1,
-    [types.EQUIPMENT_SLOT.LeftGauntlet] = 0.1,
-    [types.EQUIPMENT_SLOT.RightGauntlet] = 0.1,
-    [types.EQUIPMENT_SLOT.LeftPauldron] = 0.1,
-    [types.EQUIPMENT_SLOT.RightPauldron] = 0.1,
-    [types.EQUIPMENT_SLOT.Robe] = 0.7,
-    [types.EQUIPMENT_SLOT.Shirt] = 0.5,
-    [types.EQUIPMENT_SLOT.Skirt] = 0.2,
-    [types.EQUIPMENT_SLOT.Pants] = 0.2,
+    [types.Actor.EQUIPMENT_SLOT.Greaves] = 0.2,
+    [types.Actor.EQUIPMENT_SLOT.Helmet] = 0.1,
+    [types.Actor.EQUIPMENT_SLOT.LeftGauntlet] = 0.1,
+    [types.Actor.EQUIPMENT_SLOT.RightGauntlet] = 0.1,
+    [types.Actor.EQUIPMENT_SLOT.LeftPauldron] = 0.1,
+    [types.Actor.EQUIPMENT_SLOT.RightPauldron] = 0.1,
+    [types.Actor.EQUIPMENT_SLOT.Robe] = 0.7,
+    [types.Actor.EQUIPMENT_SLOT.Shirt] = 0.5,
+    [types.Actor.EQUIPMENT_SLOT.Skirt] = 0.2,
+    [types.Actor.EQUIPMENT_SLOT.Pants] = 0.2,
 }
 local function sunburnChance()
     local protection = 0
@@ -244,9 +245,12 @@ local function onUpdate(dt)
         --- getCurrentSunPercentage actually returns a value between 0 and 1, not 0 and 100 like the name implies.
         if not race().isBeast then
             increase("sun", core.weather.getCurrentSunPercentage(pself.cell))
-            if persist.sun > 500*settings.gameplay.duration and (rollCatchChance(sunburnChance() * sinceLastFrame)) then
-                applyDisease(const.SUNBURN_SPELL)
-                persist.sun = 0
+            if persist.sun > 500 * settings.gameplay.duration then
+                settings.debugPrint(const.SUNBURN_SPELL .. " possible")
+                if rollCatchChance(sunburnChance() * sinceLastFrame) then
+                    applyDisease(const.SUNBURN_SPELL)
+                    persist.sun = 0
+                end
             end
 
         end
@@ -265,6 +269,7 @@ local function onUpdate(dt)
             local info = gear.GetGearInfo(helmet)
             if (not info) or (not info.eyeProtection) then
                 --- beasts have a lower chance to catch this because they can't wear a protective helmet.
+                settings.debugPrint(const.ASHEYE_SPELL.." possible")
                 if rollCatchChance((race().isBeast and 10 or 15) * sinceLastFrame) then
                     applyDisease(const.ASHEYE_SPELL)
                     persist.ash = 0
@@ -287,13 +292,15 @@ local function onUpdate(dt)
     --- beast races are immune to sunburn, so make them care about water.
     increase("wet", newWetMod)
     increase("dry", newDryMod)
-    if persist.wet > 500*settings.gameplay.duration and race().id == "khajiit" then
+    if persist.wet > 500 * settings.gameplay.duration and race().id == "khajiit" then
+        settings.debugPrint(const.KNOTFUR_SPELL.." possible")
         if rollCatchChance(5 * sinceLastFrame) then
             applyDisease(const.KNOTFUR_SPELL)
             persist.wet = 0
         end
     end
     if persist.dry > 600 * settings.gameplay.duration and race().id == "argonian" then
+        settings.debugPrint(const.THINSCALE_SPELL.." possible")
         if rollCatchChance(5 * sinceLastFrame) then
             applyDisease(const.THINSCALE_SPELL)
             persist.dry = 0
@@ -301,6 +308,7 @@ local function onUpdate(dt)
     end
 
     if (fatigueStat.current / fatigueStat.base) < 0.25 and types.Actor.isOnGround(pself) and isRunning() then
+        settings.debugPrint(const.BLISTERFOOT_SPELL.." possible")
         if rollCatchChance(blisterfootChance() * sinceLastFrame) then
             applyDisease(const.BLISTERFOOT_SPELL)
         end
@@ -311,7 +319,8 @@ local function onUpdate(dt)
     local highest = healthSample(newHealthRatio)
     if newHealthRatio + (1/3) < highest then
         --- we lost over 33.333% of health sometime in the last wound window
-        if rollCatchChance(5) then
+        settings.debugPrint(const.WOUNDED_SPELL.." possible")
+        if rollCatchChance(75*(highest - newHealthRatio)) then
             applyDisease(const.WOUNDED_SPELL)
         end
         --- empty out samples since we eval'd already
@@ -328,7 +337,7 @@ interfaces.AnimationController.addTextKeyHandler("spellcast", function(_, key)
         end
         for school, failSound in pairs(MAGIC_SCHOOL_FAILURE_SOUNDS) do
             if core.sound.isSoundPlaying(failSound, pself) then
-                settings.debugPrint("spell fizzled: " .. school)
+                settings.debugPrint(const.DREAMFALL_SPELL.." possible")
                 if rollCatchChance(5) then
                     applyDisease(const.DREAMFALL_SPELL)
                 end
