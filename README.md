@@ -4,7 +4,7 @@ Adds a bunch of minor diseases that you can catch outside of combat, along with 
 
 ## Diseases
 
-Times assume default settings and are real time spent playing. Resist Common Disease and Weakness to Common Disease work as you'd expect.
+Times assume default settings and are real time spent playing. Resist Common Disease and Weakness to Common Disease work as you'd expect. **You can disable any of these in the options.**
 
 ### Sunburn
 *Men and mer only.*
@@ -70,3 +70,6 @@ data="/wherevermymodsare/mods/minordiseases-main"
 content=MinorDiseases.omwaddon
 content=MinorDiseases.omwscripts
 ```
+
+## Recommended Mods
+- [Disease Recovery (OpenMW)](https://www.nexusmods.com/morrowind/mods/61359)

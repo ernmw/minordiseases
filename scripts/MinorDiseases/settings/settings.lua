@@ -19,6 +19,7 @@ local interfaces = require("openmw.interfaces")
 local storage    = require("openmw.storage")
 local MOD_NAME   = require("scripts.MinorDiseases.ns")
 local async      = require("openmw.async")
+local const      = require("scripts.MinorDiseases.const")
 
 local function groupKey(groupName)
     return 'Settings/' .. MOD_NAME .. '/' .. groupName
@@ -95,6 +96,43 @@ local function playerInit()
         description = "description"
     }
 
+    local gameplaySettings = {
+    {
+        key = "catchchance",
+        name = "catchchance_name",
+        description = "catchchance_description",
+        default = 1,
+        renderer = "number",
+        argument = {
+            integer = false,
+            min = 0,
+            max = 100,
+            }
+        },
+        {
+            key = "duration",
+            name = "duration_name",
+            description = "duration_description",
+            default = 1,
+            renderer = "number",
+            argument = {
+                integer = false,
+                min = 0,
+                }
+        },
+    }
+
+    for _, id in pairs(const.DISEASES) do
+        table.insert(gameplaySettings,
+            {
+                key = id,
+                name = id .. "_name",
+                default = true,
+                renderer = "checkbox"
+            }
+        )
+    end
+
     interfaces.Settings.registerGroup {
         key = gameplayGroupKey,
         l10n = MOD_NAME,
@@ -102,31 +140,7 @@ local function playerInit()
         page = MOD_NAME,
         permanentStorage = true,
         order = 10,
-        settings = {
-        {
-            key = "catchchance",
-            name = "catchchance_name",
-            description = "catchchance_description",
-            default = 1,
-            renderer = "number",
-            argument = {
-                integer = false,
-                min = 0,
-                max = 100,
-                }
-            },
-            {
-                key = "duration",
-                name = "duration_name",
-                description = "duration_description",
-                default = 1,
-                renderer = "number",
-                argument = {
-                    integer = false,
-                    min = 0,
-                    }
-            },
-        },
+        settings = gameplaySettings,
     }
 end
 

@@ -14,3 +14,13 @@ duration_name: "Catch Duration"
 duration_description: "Modifier for how long a bad condition must be met before duration-based diseases can be caught."
 
 contracted: "You have contracted {disease}."
+
+md_sunburn_name: "Enable Sunburn"
+md_blisterfoot_name: "Enable Blisterfoot"
+md_asheye_name: "Enable Asheye"
+md_knotfur_name: "Enable Knotfur"
+md_thinscale_name: "Enable Thinscale"
+md_churn_name: "Enable Churn"
+md_frostbite_name: "Enable Frostbite"
+md_dreamfall_name: "Enable Dreamfall"
+md_wounded_name: "Enable Deathbrush"

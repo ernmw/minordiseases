@@ -15,42 +15,45 @@ GNU Affero General Public License for more details.
 You should have received a copy of the GNU Affero General Public License
 along with this program.  If not, see <https://www.gnu.org/licenses/>.
 ]]
-local util    = require("openmw.util")
+local util = require("openmw.util")
+
 return {
-    --- non-beast-race only. get this in sunny weather. clothes give more resistance.
-    --- weaknesstofire 5
-    --- drainattribute willpower 5
-    SUNBURN_SPELL = "md_sunburn",
-    --- get this when sprinting with low fatigue. boots in poor condition make it worse.
-    --- drainskill athletics 5
-    --- drainskill acrobatics 5
-    BLISTERFOOT_SPELL = "md_blisterfoot",
-    --- beast races have inherent resistance to this. get this when in ash storms without adequate eye protection.
-    --- blind 10
-    ASHEYE_SPELL = "md_asheye",
-    --- khajiit only. get this when swimming or in rain.
-    --- drainattribute agility 5
-    --- drainattribute endurance 5
-    KNOTFUR_SPELL = "md_knotfur",
-    --- argonian only. get this when out of the water for too long.
-    --- weaknesstocommondisease 15
-    --- drainskill unarmored 15
-    THINSCALE_SPELL = "md_thinscale",
-    --- get this when eating raw ingredients that have negative effects.
-    --- weaknesstopoison 20
-    --- drainattribute personality 5
-    CHURN_SPELL = "md_churn",
-    --- get this when out in blizzard or snow.
-    --- drainattribute strength 5
-    --- drainattribute athletics 5
-    FROSTBITE_SPELL = "md_frostbite",
-    --- get this when you fizzle a spellcast.
-    --- drainmagicka 15
-    --- weaknesstomagicka 15
-    DREAMFALL_SPELL = "md_dreamfall",
-    --- get this when you take too much damage across 4 seconds.
-    --- drainfatigue 30
-    WOUNDED_SPELL = "md_wounded",
+    DISEASES = {
+        --- non-beast-race only. get this in sunny weather. clothes give more resistance.
+        --- weaknesstofire 5
+        --- drainattribute willpower 5
+        SUNBURN_SPELL = "md_sunburn",
+        --- get this when sprinting with low fatigue. boots in poor condition make it worse.
+        --- drainskill athletics 5
+        --- drainskill acrobatics 5
+        BLISTERFOOT_SPELL = "md_blisterfoot",
+        --- beast races have inherent resistance to this. get this when in ash storms without adequate eye protection.
+        --- blind 10
+        ASHEYE_SPELL = "md_asheye",
+        --- khajiit only. get this when swimming or in rain.
+        --- drainattribute agility 5
+        --- drainattribute endurance 5
+        KNOTFUR_SPELL = "md_knotfur",
+        --- argonian only. get this when out of the water for too long.
+        --- weaknesstocommondisease 15
+        --- drainskill unarmored 15
+        THINSCALE_SPELL = "md_thinscale",
+        --- get this when eating raw ingredients that have negative effects.
+        --- weaknesstopoison 20
+        --- drainattribute personality 5
+        CHURN_SPELL = "md_churn",
+        --- get this when out in blizzard or snow.
+        --- drainattribute strength 5
+        --- drainattribute athletics 5
+        FROSTBITE_SPELL = "md_frostbite",
+        --- get this when you fizzle a spellcast.
+        --- drainmagicka 15
+        --- weaknesstomagicka 15
+        DREAMFALL_SPELL = "md_dreamfall",
+        --- get this when you take too much damage across 4 seconds.
+        --- drainfatigue 30
+        WOUNDED_SPELL = "md_wounded",
+    },
     BOOK = "md_diseasebook"
 }
 
