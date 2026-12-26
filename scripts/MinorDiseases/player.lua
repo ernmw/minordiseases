@@ -74,8 +74,11 @@ end
 
 local function getCatchChance(base)
     local commonDiseaseResist = types.Actor.activeEffects(pself):getEffect(core.magic.EFFECT_TYPE.ResistCommonDisease)
-    local magnitude = commonDiseaseResist and commonDiseaseResist.magnitude or 0
-    return math.min(100, math.max(0, base * settings.gameplay.catchchance * (1 - magnitude / 100)))
+    local resistMagnitude = commonDiseaseResist and commonDiseaseResist.magnitude or 0
+    local commonDiseaseWeakness = types.Actor.activeEffects(pself):getEffect(core.magic.EFFECT_TYPE.WeaknessToCommonDisease)
+    local weaknessMagnitude = commonDiseaseWeakness and commonDiseaseWeakness.magnitude or 0
+    local mag = (weaknessMagnitude - resistMagnitude) / 100
+    return math.min(100, math.max(0, base * settings.gameplay.catchchance * mag))
 end
 
 --- base is a percent chance from 0 to 100.
