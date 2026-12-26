@@ -251,7 +251,8 @@ local function onUpdate(dt)
     ---@param amount number
     local increase = function(name, amount)
         local previous = persist[name]
-        settings.debugPrint("increase "..name.." ("..tostring(previous)..") by "..tostring(amount * sinceLastFrame))
+        settings.debugPrint("increase " .. name .. " (" .. tostring(previous) ..
+        ") by " .. tostring(amount * sinceLastFrame))
         if amount and amount > 0.1 then
             persist[name] = previous + (amount - 0.1) * sinceLastFrame
         else
@@ -259,7 +260,9 @@ local function onUpdate(dt)
         end
     end
 
-    local newDryMod = pself.cell.isExterior and 1 or 0.5
+    local exterior = pself.cell.isExterior or pself.cell:hasTag("QuasiExterior")
+
+    local newDryMod = exterior and 1 or 0
     local newWetMod = 0
     if (pself.cell.waterLevel) and (pself.cell.waterLevel - 1 > pself.position.z) then
         newWetMod = 1
@@ -269,7 +272,7 @@ local function onUpdate(dt)
     local newAshMod = 0
     local newSnowMod = 0
 
-    if pself.cell.isExterior then
+    if exterior then
         --- getCurrentSunPercentage actually returns a value between 0 and 1, not 0 and 100 like the name implies.
         newSunMod = core.weather.getCurrentSunPercentage(pself.cell)
 

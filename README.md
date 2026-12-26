@@ -35,7 +35,7 @@ Stay wet for too long: about 9 minutes wading, swimming, or in a thunderstorm, o
 
 Weakness to Common Disease 15, Drain Unarmored 15.
 
-Stay out of water for about 11 minutes or more (22 minutes if indoors).
+Stay out of water, while outside, for about 11 minutes or more.
 
 ### Churn
 Weakness to Poison 20, Drain Personality 5.
@@ -55,7 +55,7 @@ Stay out in a blizzard for about 10 minutes. Resist Frost and Weakness to Frost 
 Fizzle a spell.
 
 ### Deathbrush
-Drain Fatigue 50 (one-time cost), Drain Endurance 5.
+Drain Endurance 10.
 
 Lose more than a third of your health within about 4 seconds.
 
