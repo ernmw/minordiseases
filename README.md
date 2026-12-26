@@ -4,14 +4,14 @@ Adds a bunch of minor diseases that you can catch outside of combat, along with 
 
 ## Diseases
 
-Times assume default settings and are real time spent playing. Resist Common Disease lowers your odds of catching these, as you'd expect.
+Times assume default settings and are real time spent playing. Resist Common Disease and Weakness to Common Disease work as you'd expect.
 
 ### Sunburn
 *Men and mer only.*
 
 Weakness to Fire 15, Drain Willpower 5.
 
-Spend at least 9 minutes or so under a strong sun. Clothing and armor lower your chance, but don't remove it. Going indoors resets your exposure.
+Spend at least 9 minutes or so under a strong sun. Clothing and armor lower your chance, but don't remove it.
 
 ### Blisterfoot
 Drain Athletics 5, Drain Acrobatics 5.
@@ -21,7 +21,7 @@ Run while your fatigue is below 25%. Boots in poor condition make it more likely
 ### Asheye
 Blind 10.
 
-Spend about 6 minutes or more in an ash or blight storm without eye protection. Beast races are somewhat more resistant. Going indoors resets your exposure.
+Spend about 6 minutes or more in an ash or blight storm without eye protection. Beast races are somewhat more resistant.
 
 ### Knotfur
 *Khajiit only.*

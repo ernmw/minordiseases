@@ -38,7 +38,16 @@ local persist    = {
     ash = 0,
     wet = 0,
     dry = 0,
+    snow = 0,
 }
+
+local function fixPersist()
+    for _, key in ipairs({ "sun", "ash", "wet", "dry", "snow" }) do
+        if persist[key] == nil then
+            persist[key] = 0
+        end
+    end
+end
 
 local MAGIC_SCHOOL_FAILURE_SOUNDS = {}
 local function getAllSpellSchools()
@@ -55,12 +64,14 @@ local function onInit(initData)
     getAllSpellSchools()
     if initData ~= nil then
         persist = initData
+        fixPersist()
     end
 end
 local function onLoad(data)
     getAllSpellSchools()
     if data ~= nil then
         persist = data
+        fixPersist()
     end
 end
 local function onSave()
@@ -72,10 +83,16 @@ local function getRecord(entity)
     return entity.type.records[entity.recordId]
 end
 
-local function getCatchChance(base)
-    local commonDiseaseResist = types.Actor.activeEffects(pself):getEffect(core.magic.EFFECT_TYPE.ResistCommonDisease)
+local function getCatchChance(base, resistEffect, weaknessEffect)
+    if not resistEffect then
+        resistEffect = core.magic.EFFECT_TYPE.ResistCommonDisease
+    end
+    if not weaknessEffect then
+        weaknessEffect = core.magic.EFFECT_TYPE.WeaknessToCommonDisease
+    end
+    local commonDiseaseResist = types.Actor.activeEffects(pself):getEffect(resistEffect)
     local resistMagnitude = commonDiseaseResist and commonDiseaseResist.magnitude or 0
-    local commonDiseaseWeakness = types.Actor.activeEffects(pself):getEffect(core.magic.EFFECT_TYPE.WeaknessToCommonDisease)
+    local commonDiseaseWeakness = types.Actor.activeEffects(pself):getEffect(weaknessEffect)
     local weaknessMagnitude = commonDiseaseWeakness and commonDiseaseWeakness.magnitude or 0
     local mag = (weaknessMagnitude - resistMagnitude) / 100
     return math.min(100, math.max(0, base * settings.gameplay.catchchance * mag))
@@ -233,59 +250,28 @@ local function onUpdate(dt)
         end
     end
 
-    local newDryMod = 1
+    local newDryMod = pself.cell.isExterior and 1 or 0.5
     local newWetMod = 0
     if (pself.cell.waterLevel) and (pself.cell.waterLevel - 1 > pself.position.z) then
         newWetMod = 1
         newDryMod = 0
     end
+    local newSunMod = 0
+    local newAshMod = 0
+    local newSnowMod = 0
 
-    if not pself.cell.isExterior then
-        persist.sun = 0
-        persist.ash = 0
-        newDryMod = math.min(newDryMod, 0.5)
-    else
-        --- sunburn weather check. non-beast only.
+    if pself.cell.isExterior then
         --- getCurrentSunPercentage actually returns a value between 0 and 1, not 0 and 100 like the name implies.
-        if not race().isBeast then
-            increase("sun", core.weather.getCurrentSunPercentage(pself.cell))
-            if persist.sun > 500 * settings.gameplay.duration then
-                settings.debugPrint(const.SUNBURN_SPELL .. " possible")
-                if rollCatchChance(sunburnChance() * sinceLastFrame) then
-                    applyDisease(const.SUNBURN_SPELL)
-                    persist.sun = 0
-                else
-                    persist.sun = persist.sun * 0.8
-                end
-            end
+        newSunMod = core.weather.getCurrentSunPercentage(pself.cell)
 
-        end
-
-        --- ash eye weather check
         local weather = core.weather.getCurrent(pself.cell)
+
         if weather and weather.recordId then
             if weather.recordId == "ashstorm" or weather.recordId == "blight" then
-                increase("ash", 1)
-            else
-                increase("ash", 0)
-            end
-        end
-        if persist.ash > 300*settings.gameplay.duration then
-            local helmet = getHeadgearRecord()
-            local info = gear.GetGearInfo(helmet)
-            if (not info) or (not info.eyeProtection) then
-                --- beasts have a lower chance to catch this because they can't wear a protective helmet.
-                settings.debugPrint(const.ASHEYE_SPELL.." possible")
-                if rollCatchChance((race().isBeast and 10 or 15) * sinceLastFrame) then
-                    applyDisease(const.ASHEYE_SPELL)
-                    persist.ash = 0
-                else
-                    persist.ash = persist.ash * 0.8
-                end
+                newAshMod = 1
             end
         end
 
-        --- wet check
         if weather and weather.recordId then
             if weather.recordId == "thunderstorm" then
                 newWetMod = 1
@@ -297,11 +283,41 @@ local function onUpdate(dt)
         end
     end
 
+    --- sunburn weather check. non-beast only.
+    if not race().isBeast then
+        increase("sun", newSunMod)
+        if persist.sun > 500 * settings.gameplay.duration then
+            settings.debugPrint(const.SUNBURN_SPELL .. " possible")
+            if rollCatchChance(sunburnChance() * sinceLastFrame) then
+                applyDisease(const.SUNBURN_SPELL)
+                persist.sun = 0
+            else
+                persist.sun = persist.sun * 0.8
+            end
+        end
+    end
+
+    --- ash eye weather check
+    increase("ash", newAshMod)
+    if persist.ash > 300*settings.gameplay.duration then
+        local helmet = getHeadgearRecord()
+        local info = gear.GetGearInfo(helmet)
+        if (not info) or (not info.eyeProtection) then
+            --- beasts have a lower chance to catch this because they can't wear a protective helmet.
+            settings.debugPrint(const.ASHEYE_SPELL.." possible")
+            if rollCatchChance((race().isBeast and 10 or 15) * sinceLastFrame) then
+                applyDisease(const.ASHEYE_SPELL)
+                persist.ash = 0
+            else
+                persist.ash = persist.ash * 0.8
+            end
+        end
+    end
+
     --- beast races are immune to sunburn, so make them care about water.
     increase("wet", newWetMod)
-    increase("dry", newDryMod)
     if persist.wet > 500 * settings.gameplay.duration and race().id == "khajiit" then
-        settings.debugPrint(const.KNOTFUR_SPELL.." possible")
+        settings.debugPrint(const.KNOTFUR_SPELL .. " possible")
         if rollCatchChance(5 * sinceLastFrame) then
             applyDisease(const.KNOTFUR_SPELL)
             persist.wet = 0
@@ -309,6 +325,8 @@ local function onUpdate(dt)
             persist.wet = persist.wet * 0.8
         end
     end
+
+    increase("dry", newDryMod)
     if persist.dry > 600 * settings.gameplay.duration and race().id == "argonian" then
         settings.debugPrint(const.THINSCALE_SPELL.." possible")
         if rollCatchChance(5 * sinceLastFrame) then
