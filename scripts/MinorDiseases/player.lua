@@ -61,14 +61,12 @@ end
 
 local function getCatchChance(base)
     local commonDiseaseResist = types.Actor.activeEffects(pself):getEffect(core.magic.EFFECT_TYPE.ResistCommonDisease)
-    if commonDiseaseResist and commonDiseaseResist.magnitude then
-        return math.min(100, math.max(0, math.ceil(base * (100 - commonDiseaseResist.magnitude))))
-    end
-    return math.min(100, math.max(0, math.ceil(base * settings.gameplay.catchchance)))
+    local magnitude = commonDiseaseResist and commonDiseaseResist.magnitude or 0
+    return math.min(100, math.max(0, base * settings.gameplay.catchchance * (1 - magnitude / 100)))
 end
 
 local function rollCatchChance(base)
-    return math.random(1,100)  < getCatchChance(base)
+    return (100 * math.random()) < getCatchChance(base)
 end
 
 local function applyDisease(id)
@@ -118,7 +116,7 @@ local function race()
         return cachedRace.isBeast
     end
     local raceID = getRecord(pself).race
-    local record = types.NPC.Races.record(raceID)
+    local record = types.NPC.races.record(raceID)
     cachedRace = record
     return cachedRace
 end
@@ -129,13 +127,15 @@ interfaces.AnimationController.addPlayBlendedAnimationHandler(function(groupname
     if settings.admin.disable then
         return
     end
-    if groupname == "runforward" and (fatigueStat.current / fatigueStat.base) < 0.25 then
+    if string.find(groupname, "runforward", 1, true) and (fatigueStat.current / fatigueStat.base) < 0.25 then
         local mod = 1
         local boots = types.Actor.getEquipment(pself, types.Actor.EQUIPMENT_SLOT.Boots)
         if boots then
             local bootCurrentHealth = types.Item.itemData(boots).condition
             local bootMaxHealth = getRecord(boots).health
-            mod = 1 - (bootCurrentHealth / bootMaxHealth)
+            if bootCurrentHealth ~= nil and bootMaxHealth ~= nil then
+                mod = 1 - (bootCurrentHealth / bootMaxHealth)
+            end
         end
         settings.debugPrint("blisterfoot possible")
         if rollCatchChance(3 + (5 * mod)) then
@@ -171,7 +171,7 @@ local function onUpdate(dt)
 
     local newDryMod = 1
     local newWetMod = 0
-    if pself.cell.waterLevel - 1 > pself.position.z then
+    if (pself.cell.waterLevel) and (pself.cell.waterLevel - 1 > pself.position.z) then
         newWetMod = 1
         newDryMod = 0
     end
@@ -182,8 +182,8 @@ local function onUpdate(dt)
     else
         --- sunburn weather check. non-beast only.
         --- getCurrentSunPercentage actually returns a value between 0 and 1, not 0 and 100 like the name implies.
-        increase("sun", persist.sun, core.weather.getCurrentSunPercentage(pself.cell))
-        if persist.sun > 500*settings.gameplay.duration and (not race().isBeast) and rollCatchChance(5) then
+        increase("sun", core.weather.getCurrentSunPercentage(pself.cell))
+        if persist.sun > 500*settings.gameplay.duration and (not race().isBeast) and rollCatchChance(5 * sinceLastFrame) then
             applyDisease(const.SUNBURN_SPELL)
         end
 
@@ -201,7 +201,7 @@ local function onUpdate(dt)
             local info = gear.GetGearInfo(helmet)
             if (not info) or (not info.eyeProtection) then
                 --- beasts have a lower chance to catch this because they can't wear a protective helmet.
-                if rollCatchChance(race().isBeast and 10 or 15) then
+                if rollCatchChance((race().isBeast and 10 or 15) * sinceLastFrame) then
                     applyDisease(const.ASHEYE_SPELL)
                 end
             end
@@ -223,12 +223,12 @@ local function onUpdate(dt)
     increase("wet", newWetMod)
     increase("dry", newDryMod)
     if persist.wet > 500*settings.gameplay.duration and race().id == "khajiit" then
-        if rollCatchChance(5) then
+        if rollCatchChance(5 * sinceLastFrame) then
             applyDisease(const.KNOTFUR_SPELL)
         end
     end
-    if persist.dry > 600*settings.gameplay.duration and race().id == "argonian" then
-        if rollCatchChance(5) then
+    if persist.dry > 600 * settings.gameplay.duration and race().id == "argonian" then
+        if rollCatchChance(5 * sinceLastFrame) then
             applyDisease(const.THINSCALE_SPELL)
         end
     end
