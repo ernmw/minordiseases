@@ -29,6 +29,8 @@ return {
     THINSCALE_SPELL = "md_thinscale",
     --- get this when eating raw ingredients that have negative effects.
     CHURN_SPELL = "md_churn",
-    --- get this when awake for too long.
-    DREAMFALL_SPELL = "md_dreamfall"
+    --- get this when you fizzle a spellcast
+    DREAMFALL_SPELL = "md_dreamfall",
+    --- get this when you take a big hit
+    WOUNDED_SPELL = "md_wounded"
 }

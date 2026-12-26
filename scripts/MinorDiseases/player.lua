@@ -40,12 +40,24 @@ local persist    = {
     dry = 0,
 }
 
+local MAGIC_SCHOOL_FAILURE_SOUNDS = {}
+local function getAllSpellSchools()
+    for _, skill in pairs(core.stats.Skill.records) do
+        -- only look at magic school skills
+        if skill.school then
+            MAGIC_SCHOOL_FAILURE_SOUNDS[skill.school] = core.stats.Skill.records[skill.school].school.failureSound
+        end
+    end
+end
+
 local function onInit(initData)
+    getAllSpellSchools()
     if initData ~= nil then
         persist = initData
     end
 end
 local function onLoad(data)
+    getAllSpellSchools()
     if data ~= nil then
         persist = data
     end
@@ -244,6 +256,25 @@ local function onUpdate(dt)
         end
     end
 end
+
+
+interfaces.AnimationController.addTextKeyHandler("spellcast", function(_, key)
+    if string.find(key, " release$") then
+        if types.Actor.getSelectedEnchantedItem(pself) then
+            --- enchanted items are skipped
+            return
+        end
+        for school, failSound in pairs(MAGIC_SCHOOL_FAILURE_SOUNDS) do
+            if core.sound.isSoundPlaying(failSound, pself) then
+                settings.debugPrint("spell fizzled: " .. school)
+                if rollCatchChance(5) then
+                    applyDisease(const.DREAMFALL_SPELL)
+                end
+                return
+            end
+        end
+    end
+end)
 
 return {
     engineHandlers = {
