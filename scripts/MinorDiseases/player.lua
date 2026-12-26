@@ -134,6 +134,7 @@ local function race()
 end
 
 local fatigueStat = types.Actor.stats.dynamic.fatigue(pself)
+local healthStat = types.Actor.stats.dynamic.health(pself)
 
 local function blisterfootChance()
     local mod = 0.1
@@ -156,6 +157,30 @@ local function isRunning()
         end
     end
     return false
+end
+
+local healthSamples = {}
+local function healthSample(sample)
+    local now = core.getSimulationTime()
+    --- delete everything older than a second
+    while healthSamples[1] and now - healthSamples[1].time > 1 do
+        table.remove(healthSamples, 1)
+    end
+    table.insert(healthSamples, {sample=sample, time=now})
+    --- return highest and lowest samples
+    local data = {
+        highest = sample,
+        lowest = sample
+    }
+    for _, v in ipairs(healthSamples) do
+        if v.sample > data.highest then
+            data.highest = v.sample
+        end
+        if v.sample < data.lowest then
+            data.lowest = v.sample
+        end
+    end
+    return data
 end
 
 local delay = 0
@@ -254,6 +279,18 @@ local function onUpdate(dt)
         if rollCatchChance(blisterfootChance() * sinceLastFrame) then
             applyDisease(const.BLISTERFOOT_SPELL)
         end
+    end
+
+    --- check if we lost more than 25% of health in a second
+    local newHealthRatio = healthStat.current / healthStat.base
+    local extents = healthSample(newHealthRatio)
+    if newHealthRatio + 0.25 < extents.highest then
+        --- we lost over 25% of health sometime in the last second
+        if rollCatchChance(5 * sinceLastFrame) then
+            applyDisease(const.WOUNDED_SPELL)
+        end
+        --- empty out samples since we eval'd already
+        healthSamples = {}
     end
 end
 
