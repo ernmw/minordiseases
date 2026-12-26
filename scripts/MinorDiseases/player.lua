@@ -123,27 +123,28 @@ end
 
 local fatigueStat = types.Actor.stats.dynamic.fatigue(pself)
 
-interfaces.AnimationController.addPlayBlendedAnimationHandler(function(groupname, options)
-    if settings.admin.disable then
-        return
-    end
-    if string.find(groupname, "runforward", 1, true) and (fatigueStat.current / fatigueStat.base) < 0.25 then
-        local mod = 1
-        local boots = types.Actor.getEquipment(pself, types.Actor.EQUIPMENT_SLOT.Boots)
-        if boots then
-            local bootCurrentHealth = types.Item.itemData(boots).condition
-            local bootMaxHealth = getRecord(boots).health
-            if bootCurrentHealth ~= nil and bootMaxHealth ~= nil then
-                mod = 1 - (bootCurrentHealth / bootMaxHealth)
-            end
-        end
-        settings.debugPrint("blisterfoot possible")
-        if rollCatchChance(3 + (5 * mod)) then
-            applyDisease(const.BLISTERFOOT_SPELL)
+local function blisterfootChance()
+    local mod = 0.1
+    local boots = types.Actor.getEquipment(pself, types.Actor.EQUIPMENT_SLOT.Boots)
+    if boots then
+        local bootCurrentHealth = types.Item.itemData(boots).condition
+        local bootMaxHealth = getRecord(boots).health
+        if bootCurrentHealth ~= nil and bootMaxHealth ~= nil then
+            mod = 1 - (bootCurrentHealth / bootMaxHealth)
         end
     end
-end)
+    return 3 + (5 * mod)
+end
 
+local function isRunning()
+    local group = animation.getActiveGroup(pself, animation.BONE_GROUP.LowerBody) or ""
+    for _, pattern in ipairs({ "^runforward", "^runback", "^runleft", "^runright" }) do
+        if string.find(group, pattern) then
+            return true
+        end
+    end
+    return false
+end
 
 local delay = 0
 local function onUpdate(dt)
@@ -185,6 +186,7 @@ local function onUpdate(dt)
         increase("sun", core.weather.getCurrentSunPercentage(pself.cell))
         if persist.sun > 500*settings.gameplay.duration and (not race().isBeast) and rollCatchChance(5 * sinceLastFrame) then
             applyDisease(const.SUNBURN_SPELL)
+            persist.sun = 0
         end
 
         --- ash eye weather check
@@ -203,6 +205,7 @@ local function onUpdate(dt)
                 --- beasts have a lower chance to catch this because they can't wear a protective helmet.
                 if rollCatchChance((race().isBeast and 10 or 15) * sinceLastFrame) then
                     applyDisease(const.ASHEYE_SPELL)
+                    persist.ash = 0
                 end
             end
         end
@@ -225,11 +228,19 @@ local function onUpdate(dt)
     if persist.wet > 500*settings.gameplay.duration and race().id == "khajiit" then
         if rollCatchChance(5 * sinceLastFrame) then
             applyDisease(const.KNOTFUR_SPELL)
+            persist.wet = 0
         end
     end
     if persist.dry > 600 * settings.gameplay.duration and race().id == "argonian" then
         if rollCatchChance(5 * sinceLastFrame) then
             applyDisease(const.THINSCALE_SPELL)
+            persist.dry = 0
+        end
+    end
+
+    if (fatigueStat.current / fatigueStat.base) < 0.25 and types.Actor.isOnGround(pself) and isRunning() then
+        if rollCatchChance(blisterfootChance() * sinceLastFrame) then
+            applyDisease(const.BLISTERFOOT_SPELL)
         end
     end
 end
