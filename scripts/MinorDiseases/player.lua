@@ -251,6 +251,8 @@ local function onUpdate(dt)
                 if rollCatchChance(sunburnChance() * sinceLastFrame) then
                     applyDisease(const.SUNBURN_SPELL)
                     persist.sun = 0
+                else
+                    persist.sun = persist.sun * 0.8
                 end
             end
 
@@ -274,6 +276,8 @@ local function onUpdate(dt)
                 if rollCatchChance((race().isBeast and 10 or 15) * sinceLastFrame) then
                     applyDisease(const.ASHEYE_SPELL)
                     persist.ash = 0
+                else
+                    persist.ash = persist.ash * 0.8
                 end
             end
         end
@@ -298,6 +302,8 @@ local function onUpdate(dt)
         if rollCatchChance(5 * sinceLastFrame) then
             applyDisease(const.KNOTFUR_SPELL)
             persist.wet = 0
+        else
+            persist.wet = persist.wet * 0.8
         end
     end
     if persist.dry > 600 * settings.gameplay.duration and race().id == "argonian" then
@@ -305,6 +311,8 @@ local function onUpdate(dt)
         if rollCatchChance(5 * sinceLastFrame) then
             applyDisease(const.THINSCALE_SPELL)
             persist.dry = 0
+        else
+            persist.dry = persist.dry * 0.8
         end
     end
 
