@@ -83,6 +83,11 @@ local function getRecord(entity)
     return entity.type.records[entity.recordId]
 end
 
+---comment
+---@param base number that is multiplied by (resist - weakness)
+---@param resistEffect string?
+---@param weaknessEffect string?
+---@return number between 0 and 100
 local function getCatchChance(base, resistEffect, weaknessEffect)
     if not resistEffect then
         resistEffect = core.magic.EFFECT_TYPE.ResistCommonDisease
@@ -94,7 +99,7 @@ local function getCatchChance(base, resistEffect, weaknessEffect)
     local resistMagnitude = commonDiseaseResist and commonDiseaseResist.magnitude or 0
     local commonDiseaseWeakness = types.Actor.activeEffects(pself):getEffect(weaknessEffect)
     local weaknessMagnitude = commonDiseaseWeakness and commonDiseaseWeakness.magnitude or 0
-    local mag = (weaknessMagnitude - resistMagnitude) / 100
+    local mag = 1 + ((weaknessMagnitude - resistMagnitude) / 100)
     return math.min(100, math.max(0, base * settings.gameplay.catchchance * mag))
 end
 
@@ -265,20 +270,23 @@ local function onUpdate(dt)
         newSunMod = core.weather.getCurrentSunPercentage(pself.cell)
 
         local weather = core.weather.getCurrent(pself.cell)
-
         if weather and weather.recordId then
             if weather.recordId == "ashstorm" or weather.recordId == "blight" then
                 newAshMod = 1
             end
-        end
 
-        if weather and weather.recordId then
             if weather.recordId == "thunderstorm" then
                 newWetMod = 1
                 newDryMod = 0
             elseif weather.recordId == "rain" then
                 newWetMod = math.max(newWetMod, 0.5)
                 newDryMod = 0
+            end
+
+            if weather.recordId == "snow" then
+                newSnowMod = 0.25
+            elseif weather.recordId == "blizzard" then
+                newSnowMod = 1
             end
         end
     end
@@ -299,18 +307,32 @@ local function onUpdate(dt)
 
     --- ash eye weather check
     increase("ash", newAshMod)
-    if persist.ash > 300*settings.gameplay.duration then
+    if persist.ash > 300 * settings.gameplay.duration then
         local helmet = getHeadgearRecord()
         local info = gear.GetGearInfo(helmet)
         if (not info) or (not info.eyeProtection) then
             --- beasts have a lower chance to catch this because they can't wear a protective helmet.
-            settings.debugPrint(const.ASHEYE_SPELL.." possible")
+            settings.debugPrint(const.ASHEYE_SPELL .. " possible")
             if rollCatchChance((race().isBeast and 10 or 15) * sinceLastFrame) then
                 applyDisease(const.ASHEYE_SPELL)
                 persist.ash = 0
             else
                 persist.ash = persist.ash * 0.8
             end
+        end
+    end
+
+    increase("snow", newSnowMod)
+    if persist.snow > 600 * settings.gameplay.duration then
+        settings.debugPrint(const.FROSTBITE_SPELL .. " possible")
+        --- both the player's resist frost and resist common disease should be taken into account
+        --- (also weaknesses)
+        local frostChance = getCatchChance(10, core.magic.EFFECT_TYPE.ResistFrost, core.magic.EFFECT_TYPE.WeaknessToFrost)
+        if rollCatchChance(frostChance * sinceLastFrame) then
+            applyDisease(const.FROSTBITE_SPELL)
+            persist.snow = 0
+        else
+            persist.snow = persist.snow * 0.8
         end
     end
 
@@ -345,7 +367,9 @@ local function onUpdate(dt)
     end
 
     --- check if we lost more than 33.333% of health in the wound window
-    local newHealthRatio = healthStat.current / healthStat.base
+    local fortify = types.Actor.activeEffects(pself):getEffect(core.magic.EFFECT_TYPE.FortifyHealth)
+    local fortifyMag = fortify and fortify.magnitude or 0
+    local newHealthRatio = (healthStat.current - fortifyMag) / healthStat.base
     local highest = healthSample(newHealthRatio)
     if newHealthRatio + (1/3) < highest then
         --- we lost over 33.333% of health sometime in the last wound window

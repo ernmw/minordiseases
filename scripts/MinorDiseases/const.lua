@@ -40,6 +40,10 @@ return {
     --- weaknesstopoison 20
     --- drainattribute personality 5
     CHURN_SPELL = "md_churn",
+    --- get this when out in blizzard or snow.
+    --- drainattribute strength 5
+    --- drainattribute athletics 5
+    FROSTBITE_SPELL = "md_frostbite",
     --- get this when you fizzle a spellcast.
     --- drainmagicka 15
     --- weaknesstomagicka 15
@@ -65,6 +69,8 @@ Blisterfoot presents as a red rash, occasionally accompanied by pus-filled boils
 Churn presents as stomach irritation, burping, and hives about the neck. Advise patient to only eat cooked food.
 <BR>
 Dreamfall presents as mild auditory hallucinations and sensitivity to magic. Commonly seen among apprentice mages. Advise patient to not attempt casting spells beyond their ability.
+<BR>
+Frostbite presents as red or black and numb tissue. Advise patient to stay out of blizzards.
 <BR>
 Knotfur is a Khajiit disease. Presents as knotted, clumpy fur that smells of rot. Advise patient to avoid spending long periods of time in wet conditions.
 <BR>
