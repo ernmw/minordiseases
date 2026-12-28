@@ -280,20 +280,25 @@ local function onUpdate(dt)
         if weather and weather.recordId then
             if weather.recordId == "ashstorm" or weather.recordId == "blight" then
                 newAshMod = 1
+                newSunMod = 0
             end
 
             if weather.recordId == "thunderstorm" then
                 newWetMod = 1
                 newDryMod = 0
+                newSunMod = 0
             elseif weather.recordId == "rain" then
                 newWetMod = math.max(newWetMod, 0.5)
                 newDryMod = 0
+                newSunMod = 0
             end
 
             if weather.recordId == "snow" then
                 newSnowMod = 0.25
+                -- snow is very reflective, no change to sunMod
             elseif weather.recordId == "blizzard" then
                 newSnowMod = 1
+                newSunMod = 0
             end
         end
     end
